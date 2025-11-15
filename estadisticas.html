@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Estadísticas - Gestor de Cursos</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+  <style>
+    .container { max-width:1100px; margin:2rem auto; padding:1rem; }
+    .stats-grid { display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; margin-bottom:1rem; }
+    .stat-card { background:#fff; padding:1rem; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.06); display:flex; gap:1rem; align-items:center; }
+    .bar-chart { display:flex; gap:1rem; align-items:end; height:260px; padding:1rem; background:#fff; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.04); }
+    .bar { width:100px; text-align:center; }
+    .bar-fill { background:linear-gradient(180deg,#667eea,#764ba2); border-radius:6px 6px 0 0; display:flex; align-items:flex-end; justify-content:center; color:#fff; font-weight:700; }
+    .table-wrapper { background:#fff; padding:1rem; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.04); }
+    @media (max-width:900px){ .stats-grid{grid-template-columns:repeat(2,1fr);} .bar { width:60px; } }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <div>
+        <h1>Estadísticas</h1>
+        <p style="margin:0;color:#666;">Análisis de cursos y alumnos</p>
+      </div>
+      <div>
+        <button onclick="location.href='dashboard.html'" class="btn"><i class="fas fa-arrow-left"></i> Volver</button>
+      </div>
+    </header>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div style="font-size:1.2rem;color:#667eea"><i class="fas fa-book"></i></div><div><h3 id="statTotalCursos">0</h3><small>Cursos Totales</small></div></div>
+      <div class="stat-card"><div style="font-size:1.2rem;color:#10b981"><i class="fas fa-user-graduate"></i></div><div><h3 id="statTotalEstudiantes">0</h3><small>Estudiantes</small></div></div>
+      <div class="stat-card"><div style="font-size:1.2rem;color:#f59e0b"><i class="fas fa-check"></i></div><div><h3 id="statCursosActivos">0</h3><small>Cursos Activos</small></div></div>
+      <div class="stat-card"><div style="font-size:1.2rem;color:#06b6d4"><i class="fas fa-percentage"></i></div><div><h3 id="statPorcentajeActivo">0%</h3><small>Tasa Activos</small></div></div>
+    </div>
+
+    <section style="margin-top:1rem;">
+      <h2 style="margin-bottom:0.5rem;">Cursos por categoría</h2>
+      <div id="categoryChart" class="bar-chart"></div>
+    </section>
+
+    <section style="margin-top:1rem;">
+      <h2 style="margin-bottom:0.5rem;">Resumen de cursos</h2>
+      <div class="table-wrapper">
+        <table style="width:100%; border-collapse:collapse;">
+          <thead style="text-align:left; color:#666">
+            <tr><th style="padding:0.5rem">Curso</th><th style="padding:0.5rem">Categoría</th><th style="padding:0.5rem">Estado</th><th style="padding:0.5rem">Creado</th></tr>
+          </thead>
+          <tbody id="coursesTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      appFunctions.protegerPagina();
+      const cursos = appFunctions.getCursos();
+      const estudiantes = JSON.parse(localStorage.getItem('estudiantes') || '[]');
+
+      // Stats
+      const totalCursos = cursos.length;
+      const cursosActivos = cursos.filter(c => c.status === 'activo').length;
+      const porcentajeActivo = totalCursos ? Math.round((cursosActivos/totalCursos)*100) : 0;
+
+      document.getElementById('statTotalCursos').textContent = totalCursos;
+      document.getElementById('statTotalEstudiantes').textContent = estudiantes.length;
+      document.getElementById('statCursosActivos').textContent = cursosActivos;
+      document.getElementById('statPorcentajeActivo').textContent = porcentajeActivo + '%';
+
+      // Category chart
+      const categorias = {};
+      cursos.forEach(c => categorias[c.category] = (categorias[c.category] || 0) + 1);
+      const max = Math.max(...Object.values(categorias), 1);
+      const container = document.getElementById('categoryChart');
+      container.innerHTML = Object.entries(categorias).map(([cat, count]) => {
+        const height = Math.round((count / max) * 230);
+        return `<div class="bar"><div class="bar-fill" style="height:${height}px">${count}</div><div style="margin-top:6px; color:#555">${cat}</div></div>`;
+      }).join('');
+
+      // Table
+      const tbody = document.getElementById('coursesTable');
+      tbody.innerHTML = cursos.map(c => `
+        <tr>
+          <td style="padding:0.5rem"><strong>${c.title}</strong></td>
+          <td style="padding:0.5rem">${c.category}</td>
+          <td style="padding:0.5rem">${c.status === 'activo' ? '<span style="color:#10b981;font-weight:600">Activo</span>' : '<span style="color:#ef4444;font-weight:600">Inactivo</span>'}</td>
+          <td style="padding:0.5rem">${appFunctions.formatearFecha(c.createdAt)}</td>
+        </tr>
+      `).join('');
+    });
+  </script>
+</body>
+</html>

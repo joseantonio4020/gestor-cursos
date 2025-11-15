@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del Curso</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/app.js" defer></script>
+    <style>
+        .course-detail-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .course-header-detail {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .course-header-detail h1 {
+            margin: 0 0 1rem 0;
+            font-size: 2.5rem;
+        }
+
+        .course-meta-detail {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            margin: 1.5rem 0;
+        }
+
+        .course-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .course-meta-item i {
+            font-size: 1.2rem;
+        }
+
+        .course-meta-item span {
+            font-weight: 600;
+        }
+
+        .course-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .badge-activo {
+            background: #10b981;
+            color: white;
+        }
+
+        .badge-inactivo {
+            background: #ef4444;
+            color: white;
+        }
+
+        .course-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .course-description-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .course-description-box h2 {
+            margin-top: 0;
+            color: #333;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 0.5rem;
+        }
+
+        .course-description-box p {
+            line-height: 1.8;
+            color: #555;
+        }
+
+        .course-sidebar {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            height: fit-content;
+        }
+
+        .sidebar-item {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+        .sidebar-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .sidebar-item strong {
+            display: block;
+            color: #667eea;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .sidebar-item span {
+            display: block;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-back {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: #4b5563;
+        }
+
+        .btn-edit {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #2563eb;
+        }
+
+        .btn-delete {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #dc2626;
+        }
+
+        .breadcrumb {
+            margin-bottom: 2rem;
+            color: #6b7280;
+        }
+
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .course-content {
+                grid-template-columns: 1fr;
+            }
+
+            .course-header-detail h1 {
+                font-size: 1.8rem;
+            }
+
+            .course-meta-detail {
+                gap: 1rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="cursos.html" class="nav-brand">
+                <i class="fas fa-graduation-cap"></i> Gestor de Cursos
+            </a>
+            <div class="nav-menu">
+                <a href="cursos.html">Cursos</a>
+                <a href="index.html">Inicio</a>
+            </div>
+            <div class="user-section">
+                <span class="user-greeting" id="userGreeting">Bienvenido</span>
+                <button id="logoutBtn" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="course-detail-container">
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="cursos.html"><i class="fas fa-arrow-left"></i> Volver a Cursos</a>
+        </div>
+
+        <!-- Header del Curso -->
+        <div class="course-header-detail" id="courseHero">
+            <h1>Cargando...</h1>
+            <div class="course-meta-detail"></div>
+        </div>
+
+        <!-- Contenido Principal -->
+        <div class="course-content">
+            <div class="course-description-box">
+                <h2><i class="fas fa-book"></i> Descripción del Curso</h2>
+                <div id="courseDescription">
+                    <p>Cargando descripción...</p>
+                </div>
+            </div>
+
+            <div class="course-sidebar">
+                <div class="sidebar-item">
+                    <strong>Categoría</strong>
+                    <span id="sidebarCategory">-</span>
+                </div>
+                <div class="sidebar-item">
+                    <strong>Estado</strong>
+                    <div id="sidebarStatus">-</div>
+                </div>
+                <div class="sidebar-item">
+                    <strong>Fecha de Creación</strong>
+                    <span id="sidebarDate">-</span>
+                </div>
+                <div class="sidebar-item">
+                    <strong>Última Actualización</strong>
+                    <span id="sidebarUpdate">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de Acción -->
+        <div class="action-buttons">
+            <a href="cursos.html" class="btn-action btn-back">
+                <i class="fas fa-arrow-left"></i> Volver
+            </a>
+            <button id="editBtn" class="btn-action btn-edit" style="display:none;">
+                <i class="fas fa-edit"></i> Editar
+            </button>
+            <button id="deleteBtn" class="btn-action btn-delete" style="display:none;">
+                <i class="fas fa-trash"></i> Eliminar
+            </button>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Proteger página
+            appFunctions.protegerPagina();
+            
+            const user = appFunctions.getCurrentUser();
+            const courseId = new URLSearchParams(window.location.search).get('id');
+
+            // Validar ID
+            if (!courseId) {
+                window.location.href = 'cursos.html';
+                return;
+            }
+
+            // Obtener curso
+            const curso = appFunctions.getCursoById(courseId);
+
+            if (!curso) {
+                window.location.href = 'cursos.html';
+                return;
+            }
+
+            // Llenar página
+            const hero = document.querySelector('.course-header-detail');
+            const heroMeta = document.querySelector('.course-meta-detail');
+
+            hero.querySelector('h1').textContent = curso.title;
+
+            heroMeta.innerHTML = `
+                <div class="course-meta-item">
+                    <i class="fas fa-tag"></i>
+                    <span>${curso.category || 'Sin categoría'}</span>
+                </div>
+                <div class="course-meta-item">
+                    <span class="course-badge ${curso.status === 'activo' ? 'badge-activo' : 'badge-inactivo'}">
+                        ${curso.status === 'activo' ? '✓ Activo' : '✕ Inactivo'}
+                    </span>
+                </div>
+            `;
+
+            // Descripción
+            document.getElementById('courseDescription').innerHTML = `<p>${curso.description || 'Sin descripción disponible'}</p>`;
+
+            // Sidebar
+            document.getElementById('sidebarCategory').textContent = curso.category || 'No especificada';
+            document.getElementById('sidebarStatus').innerHTML = `<span class="course-badge ${curso.status === 'activo' ? 'badge-activo' : 'badge-inactivo'}">${curso.status === 'activo' ? '✓ Activo' : '✕ Inactivo'}</span>`;
+            document.getElementById('sidebarDate').textContent = appFunctions.formatearFecha(curso.createdAt);
+            document.getElementById('sidebarUpdate').textContent = appFunctions.formatearFecha(curso.updatedAt || curso.createdAt);
+
+            // Usuario greeting
+            document.getElementById('userGreeting').textContent = `Hola, ${user.name}`;
+
+            // Logout
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                if (confirm('¿Cerrar sesión?')) {
+                    appFunctions.logoutUsuario();
+                }
+            });
+
+            // Editar (mostrar solo si es profesor)
+            const editBtn = document.getElementById('editBtn');
+            const deleteBtn = document.getElementById('deleteBtn');
+
+            if (user.role === 'teacher') {
+                editBtn.style.display = 'flex';
+                deleteBtn.style.display = 'flex';
+
+                editBtn.addEventListener('click', () => {
+                    // Guardar en sessionStorage para editar en cursos.html
+                    sessionStorage.setItem('editingCursoId', courseId);
+                    window.location.href = 'cursos.html';
+                });
+
+                deleteBtn.addEventListener('click', () => {
+                    if (confirm(`¿Eliminar "${curso.title}"?`)) {
+                        appFunctions.eliminarCurso(courseId);
+                        window.location.href = 'cursos.html';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Dashboard - Gestor de Cursos</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/app.js" defer></script>
+  <style>
+    .container { max-width:1100px; margin:2rem auto; padding:1rem; }
+    .page-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1.5rem; }
+    .stats-grid { display:grid; grid-template-columns: repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+    .stat-card { background:#fff; padding:1rem; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.06); display:flex; gap:1rem; align-items:center; }
+    .stat-icon { width:56px; height:56px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1.25rem; }
+    .stat-icon.primary { background:linear-gradient(90deg,#667eea,#764ba2); }
+    .stat-icon.success { background:linear-gradient(90deg,#10b981,#059669); }
+    .stat-icon.warning { background:linear-gradient(90deg,#f59e0b,#d97706); }
+    .stat-icon.info { background:linear-gradient(90deg,#06b6d4,#0ea5e9); }
+    .courses-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap:1rem; }
+    .course-card { background:#fff; padding:1rem; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.04); }
+    .section { margin-top:1.5rem; }
+    .btn { background:#3b82f6; color:#fff; border:none; padding:0.6rem 0.9rem; border-radius:6px; cursor:pointer; }
+    .btn-ghost { background:transparent; border:1px solid #ddd; color:#333; }
+    @media (max-width:900px){ .stats-grid{grid-template-columns:repeat(2,1fr);} }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <h1>Dashboard</h1>
+        <p style="color:#666; margin:0;">Resumen general de la plataforma</p>
+      </div>
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <button id="btnAddStudent" class="btn"><i class="fas fa-user-plus"></i> Agregar alumno</button>
+        <a href="cursos.html" class="btn btn-ghost" style="text-decoration:none; padding:0.5rem 0.75rem;"><i class="fas fa-book"></i> Ver Cursos</a>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon primary"><i class="fas fa-book"></i></div>
+        <div><h3 id="totalCursos">0</h3><p style="margin:0;color:#666;">Total de Cursos</p></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon success"><i class="fas fa-users"></i></div>
+        <div><h3 id="totalEstudiantes">0</h3><p style="margin:0;color:#666;">Estudiantes</p></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon warning"><i class="fas fa-check-circle"></i></div>
+        <div><h3 id="cursosActivos">0</h3><p style="margin:0;color:#666;">Cursos Activos</p></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon info"><i class="fas fa-chart-line"></i></div>
+        <div><h3 id="progresoPromedio">0%</h3><p style="margin:0;color:#666;">Progreso Promedio</p></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+        <h2 style="margin:0;">Cursos recientes</h2>
+        <small style="color:#888" id="lastUpdate"></small>
+      </div>
+      <div id="recentCourses" class="courses-grid"></div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      appFunctions.protegerPagina();
+      const user = appFunctions.getCurrentUser();
+
+      // Stats
+      const cursos = appFunctions.getCursos();
+      const estudiantes = JSON.parse(localStorage.getItem('estudiantes') || '[]');
+
+      document.getElementById('totalCursos').textContent = cursos.length;
+      document.getElementById('totalEstudiantes').textContent = estudiantes.length;
+      document.getElementById('cursosActivos').textContent = cursos.filter(c => c.status === 'activo').length;
+      document.getElementById('progresoPromedio').textContent = Math.floor(Math.random()*80)+20 + '%';
+      document.getElementById('lastUpdate').textContent = 'Última actualización: ' + new Date().toLocaleString();
+
+      // Recent courses
+      const recent = cursos.slice(0,3);
+      const rc = document.getElementById('recentCourses');
+      rc.innerHTML = recent.map(c => `
+        <div class="course-card">
+          <h3 style="margin:0 0 0.5rem 0;">${c.title}</h3>
+          <p style="color:#666; font-size:0.95rem; margin:0 0 0.75rem 0;">${(c.description || '').slice(0,120)}${(c.description||'').length>120?'...':''}</p>
+          <small style="color:#999">📚 ${c.category} • ${new Date(c.createdAt).toLocaleDateString()}</small>
+        </div>
+      `).join('');
+
+      // Agregar alumno rápido (prompt)
+      document.getElementById('btnAddStudent').addEventListener('click', () => {
+        const name = prompt('Nombre del alumno:');
+        if (!name) return alert('Nombre es requerido');
+        const email = prompt('Email del alumno:');
+        if (!email) return alert('Email es requerido');
+        const estudiantes = JSON.parse(localStorage.getItem('estudiantes') || '[]');
+        const nuevo = { id: 's' + Date.now(), name, email, createdAt: new Date().toISOString() };
+        estudiantes.push(nuevo);
+        localStorage.setItem('estudiantes', JSON.stringify(estudiantes));
+        alert('Alumno agregado');
+        location.reload();
+      });
+
+    });
+  </script>
+</body>
+</html>

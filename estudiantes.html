@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Página</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="dashboard.html" class="nav-brand">
+                <i class="fas fa-graduation-cap"></i> Gestor de Cursos
+            </a>
+            <div class="nav-menu">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="cursos.html">Cursos</a>
+                <a href="estudiantes.html" class="active">Estudiantes</a>
+                <a href="estadisticas.html">Estadísticas</a>
+            </div>
+            <div class="user-section">
+                <span id="userGreeting">Bienvenido</span>
+                <button id="logoutBtn">Cerrar Sesión</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1><i class="fas fa-users"></i> Estudiantes</h1>
+            </div>
+            <button class="btn-add" id="btnAddEstudiante">
+                <i class="fas fa-plus"></i> Nuevo Estudiante
+            </button>
+        </div>
+
+        <div class="students-grid" id="studentsList">
+            <!-- Se cargarán dinámicamente -->
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal" id="studentModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Nuevo Estudiante</h2>
+            <form id="studentForm">
+                <div class="form-group">
+                    <label for="studentName">Nombre Completo *</label>
+                    <input type="text" id="studentName" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentEmail">Email *</label>
+                    <input type="email" id="studentEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="studentPhone">Teléfono</label>
+                    <input type="tel" id="studentPhone">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="btnCancelForm">Cancelar</button>
+                    <button type="submit" class="btn-submit">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('userGreeting').textContent = `Hola, ${currentUser.name}`;
+
+        const modal = document.getElementById('studentModal');
+        const studentForm = document.getElementById('studentForm');
+        let allEstudiantes = JSON.parse(localStorage.getItem('estudiantes') || '[]');
+        let editingEstudianteId = null;
+
+        function renderEstudiantes() {
+            const studentsList = document.getElementById('studentsList');
+            
+            if (allEstudiantes.length === 0) {
+                studentsList.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <i class="fas fa-inbox"></i>
+                        <h3>No hay estudiantes</h3>
+                        <p>Comienza agregando tu primer estudiante</p>
+                    </div>
+                `;
+                return;
+            }
+
+            studentsList.innerHTML = allEstudiantes.map(est => `
+                <div class="student-card">
+                    <div class="student-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <h3>${est.name}</h3>
+                    <p>📧 ${est.email}</p>
+                    <p>📱 ${est.phone || 'No especificado'}</p>
+                    <div class="student-actions">
+                        <button class="btn-sm btn-edit" onclick="editEstudiante('${est.id}')">
+                            <i class="fas fa-edit"></i> Editar
+                        </button>
+                        <button class="btn-sm btn-delete" onclick="eliminarEstudiante('${est.id}')">
+                            <i class="fas fa-trash"></i> Eliminar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function abrirModal() {
+            document.getElementById('modalTitle').textContent = 'Nuevo Estudiante';
+            studentForm.reset();
+            editingEstudianteId = null;
+            modal.classList.add('active');
+        }
+
+        function cerrarModal() {
+            modal.classList.remove('active');
+            studentForm.reset();
+        }
+
+        function editEstudiante(id) {
+            const est = allEstudiantes.find(e => e.id === id);
+            if (!est) return;
+
+            document.getElementById('modalTitle').textContent = `Editar: ${est.name}`;
+            document.getElementById('studentName').value = est.name;
+            document.getElementById('studentEmail').value = est.email;
+            document.getElementById('studentPhone').value = est.phone || '';
+            editingEstudianteId = id;
+            modal.classList.add('active');
+        }
+
+        function eliminarEstudiante(id) {
+            if (confirm('¿Estás seguro?')) {
+                allEstudiantes = allEstudiantes.filter(e => e.id !== id);
+                localStorage.setItem('estudiantes', JSON.stringify(allEstudiantes));
+                renderEstudiantes();
+            }
+        }
+
+        document.getElementById('btnAddEstudiante').addEventListener('click', abrirModal);
+        document.getElementById('btnCancelForm').addEventListener('click', cerrarModal);
+
+        studentForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const newEstudiante = {
+                id: editingEstudianteId || Date.now().toString(),
+                name: document.getElementById('studentName').value,
+                email: document.getElementById('studentEmail').value,
+                phone: document.getElementById('studentPhone').value,
+                createdAt: new Date().toISOString()
+            };
+
+            if (editingEstudianteId) {
+                const idx = allEstudiantes.findIndex(e => e.id === editingEstudianteId);
+                allEstudiantes[idx] = { ...allEstudiantes[idx], ...newEstudiante };
+            } else {
+                allEstudiantes.push(newEstudiante);
+            }
+
+            localStorage.setItem('estudiantes', JSON.stringify(allEstudiantes));
+            cerrarModal();
+            renderEstudiantes();
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if (confirm('¿Cerrar sesión?')) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            }
+        });
+
+        renderEstudiantes();
+    </script>
+    
+</body>
+</html>

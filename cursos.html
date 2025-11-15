@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cursos - Gestor de Cursos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="dashboard.html" class="nav-brand">
+                <i class="fas fa-graduation-cap"></i> Gestor de Cursos
+            </a>
+            <div class="nav-menu">
+                <a href="dashboard.html">Dashboard</a>
+                <a href="cursos.html" class="active">Cursos</a>
+                <a href="estudiantes.html">Estudiantes</a>
+                <a href="estadisticas.html">Estadísticas</a>
+            </div>
+            <div class="user-section">
+                <span class="user-greeting" id="userGreeting">Bienvenido</span>
+                <button id="logoutBtn">Cerrar Sesión</button>
+            </div>
+        </div>
+    </nav>
+    
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1><i class="fas fa-book"></i> Mis Cursos</h1>
+            </div>
+            <button class="btn-add" id="btnAddCurso">
+                <i class="fas fa-plus"></i> Nuevo Curso
+            </button>
+        </div>
+        
+
+        <!-- Search y Filter -->
+        <div class="search-filter">
+            <input type="text" id="searchInput" placeholder="🔍 Buscar curso...">
+            <select id="categoryFilter">
+                <option value="">Todas las categorías</option>
+                <option value="Programación">Programación</option>
+                <option value="Diseño">Diseño</option>
+                <option value="Negocios">Negocios</option>
+                <option value="Marketing">Marketing</option>
+            </select>
+            <select id="statusFilter">
+                <option value="">Todos los estados</option>
+                <option value="activo">Activo</option>
+                <option value="inactivo">Inactivo</option>
+            </select>
+        </div>
+
+        <!-- Grid de Cursos -->
+        <div class="courses-grid" id="coursesList">
+            <!-- Se cargarán dinámicamente -->
+        </div>
+    </main>
+
+    <!-- Modal para agregar/editar curso -->
+    <div class="modal" id="courseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Nuevo Curso</h2>
+                <button class="modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <form id="courseForm" class="form">
+                <div class="form-group">
+                    <label for="courseTitle">Título del Curso *</label>
+                    <input type="text" id="courseTitle" required>
+                    <div class="error-message" id="titleError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="courseDescription">Descripción *</label>
+                    <textarea id="courseDescription" required></textarea>
+                    <div class="error-message" id="descError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="courseCategory">Categoría *</label>
+                    <select id="courseCategory" required>
+                        <option value="">Selecciona una categoría</option>
+                        <option value="Programación">Programación</option>
+                        <option value="Diseño">Diseño</option>
+                        <option value="Negocios">Negocios</option>
+                        <option value="Marketing">Marketing</option>
+                    </select>
+                    <div class="error-message" id="categoryError"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="courseStatus">Estado *</label>
+                    <select id="courseStatus" required>
+                        <option value="activo">Activo</option>
+                        <option value="inactivo">Inactivo</option>
+                    </select>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-cancel" id="btnCancelForm">Cancelar</button>
+                    <button type="submit" class="btn-submit">Guardar Curso</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        // ==================== VARIABLES GLOBALES ====================
+        const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null');
+        if (!currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        document.getElementById('userGreeting').textContent = `Hola, ${currentUser.name}`;
+
+        let allCourses = JSON.parse(localStorage.getItem('cursos') || '[]');
+        let editingCursoId = null;
+
+        // ==================== ELEMENTOS DEL DOM ====================
+        const modal = document.getElementById('courseModal');
+        const courseForm = document.getElementById('courseForm');
+        const btnAddCurso = document.getElementById('btnAddCurso');
+        const btnCloseModal = document.getElementById('btnCloseModal');
+        const btnCancelForm = document.getElementById('btnCancelForm');
+        const coursesList = document.getElementById('coursesList');
+
+        // ==================== EVENT LISTENERS ====================
+        btnAddCurso.addEventListener('click', abrirModal);
+        btnCloseModal.addEventListener('click', cerrarModal);
+        btnCancelForm.addEventListener('click', cerrarModal);
+
+        // Cerrar modal al hacer click fuera
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                cerrarModal();
+            }
+        });
+
+        // Buscar y filtrar
+        document.getElementById('searchInput').addEventListener('input', filtrarCursos);
+        document.getElementById('categoryFilter').addEventListener('change', filtrarCursos);
+        document.getElementById('statusFilter').addEventListener('change', filtrarCursos);
+
+        // Enviar formulario
+        courseForm.addEventListener('submit', guardarCurso);
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if (confirm('¿Cerrar sesión?')) {
+                localStorage.removeItem('currentUser');
+                window.location.href = 'index.html';
+            }
+        });
+
+        // ==================== FUNCIONES ====================
+
+        function abrirModal() {
+            document.getElementById('modalTitle').textContent = 'Nuevo Curso';
+            courseForm.reset();
+            editingCursoId = null;
+            limpiarErrores();
+            modal.classList.add('active');
+        }
+
+        function cerrarModal() {
+            modal.classList.remove('active');
+            courseForm.reset();
+            editingCursoId = null;
+            limpiarErrores();
+        }
+
+        function limpiarErrores() {
+            document.getElementById('titleError').textContent = '';
+            document.getElementById('descError').textContent = '';
+            document.getElementById('categoryError').textContent = '';
+        }
+
+        function validarFormulario() {
+            limpiarErrores();
+            let esValido = true;
+
+            const title = document.getElementById('courseTitle').value.trim();
+            const description = document.getElementById('courseDescription').value.trim();
+            const category = document.getElementById('courseCategory').value;
+
+            // Validar título
+            if (!title) {
+                document.getElementById('titleError').textContent = 'El título es requerido';
+                esValido = false;
+            } else if (title.length < 3) {
+                document.getElementById('titleError').textContent = 'El título debe tener al menos 3 caracteres';
+                esValido = false;
+            }
+
+            // Validar descripción
+            if (!description) {
+                document.getElementById('descError').textContent = 'La descripción es requerida';
+                esValido = false;
+            } else if (description.length < 10) {
+                document.getElementById('descError').textContent = 'La descripción debe tener al menos 10 caracteres';
+                esValido = false;
+            }
+
+            // Validar categoría
+            if (!category) {
+                document.getElementById('categoryError').textContent = 'Debes seleccionar una categoría';
+                esValido = false;
+            }
+
+            return esValido;
+        }
+
+        function guardarCurso(e) {
+            e.preventDefault();
+
+            // Validar formulario
+            if (!validarFormulario()) {
+                console.log('Formulario inválido');
+                return;
+            }
+
+            const cursoData = {
+                id: editingCursoId || Date.now().toString(),
+                title: document.getElementById('courseTitle').value.trim(),
+                description: document.getElementById('courseDescription').value.trim(),
+                category: document.getElementById('courseCategory').value,
+                status: document.getElementById('courseStatus').value,
+                createdAt: editingCursoId 
+                    ? allCourses.find(c => c.id === editingCursoId).createdAt 
+                    : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            console.log('Guardando curso:', cursoData);
+
+            if (editingCursoId) {
+                // EDITAR
+                const index = allCourses.findIndex(c => c.id === editingCursoId);
+                if (index !== -1) {
+                    allCourses[index] = cursoData;
+                    mostrarMensaje('Curso actualizado correctamente ✓', 'success');
+                }
+            } else {
+                // CREAR NUEVO
+                allCourses.push(cursoData);
+                mostrarMensaje('Curso creado correctamente ✓', 'success');
+            }
+
+            // Guardar en localStorage
+            localStorage.setItem('cursos', JSON.stringify(allCourses));
+            console.log('Cursos guardados en localStorage:', allCourses);
+
+            cerrarModal();
+            renderCursos();
+        }
+
+        function renderCursos(list = allCourses) {
+            if (!Array.isArray(list) || list.length === 0) {
+                coursesList.innerHTML = `
+                    <div class="empty-state" style="grid-column: 1/-1;">
+                        <i class="fas fa-inbox"></i>
+                        <h3>No hay cursos</h3>
+                        <p>Comienza agregando tu primer curso</p>
+                    </div>
+                `;
+                return;
+            }
+
+            coursesList.innerHTML = list.map(curso => `
+                <div class="course-card">
+                    <div class="course-header">
+                        <h3>${curso.title}</h3>
+                        <span class="course-category">${curso.category}</span>
+                    </div>
+                    <div class="course-body">
+                        <p class="course-description">${curso.description}</p>
+                        <div class="course-meta">
+                            <span class="course-status ${curso.status === 'activo' ? 'status-activo' : 'status-inactivo'}">
+                                ${curso.status === 'activo' ? '✓ Activo' : '○ Inactivo'}
+                            </span>
+                            <small>${new Date(curso.createdAt).toLocaleDateString('es-ES')}</small>
+                        </div>
+                    </div>
+                    <div class="course-footer">
+                        <a class="btn btn-view" href="cursos_detalle.html?id=${curso.id}">
+                          <i class="fas fa-eye"></i> Ver
+                        </a>}
+                        <button class="btn-sm btn-edit" onclick="editarCurso('${curso.id}')">
+                          <i class="fas fa-edit"></i> Editar
+                        </button>
+                        <button class="btn-sm btn-delete" onclick="eliminarCurso('${curso.id}')">
+                          <i class="fas fa-trash"></i> Eliminar
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editarCurso(id) {
+            const curso = allCourses.find(c => c.id === id);
+            if (!curso) return;
+
+            document.getElementById('modalTitle').textContent = `Editar: ${curso.title}`;
+            document.getElementById('courseTitle').value = curso.title;
+            document.getElementById('courseDescription').value = curso.description;
+            document.getElementById('courseCategory').value = curso.category;
+            document.getElementById('courseStatus').value = curso.status;
+
+            editingCursoId = id;
+            limpiarErrores();
+            modal.classList.add('active');
+        }
+
+        function eliminarCurso(id) {
+            const curso = allCourses.find(c => c.id === id);
+            if (!curso) return;
+
+            if (confirm(`¿Estás seguro de que deseas eliminar "${curso.title}"?`)) {
+                allCourses = allCourses.filter(c => c.id !== id);
+                localStorage.setItem('cursos', JSON.stringify(allCourses));
+                mostrarMensaje('Curso eliminado correctamente', 'success');
+                renderCursos();
+            }
+        }
+
+        function filtrarCursos() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            const filtered = allCourses.filter(curso => {
+                const matchSearch = curso.title.toLowerCase().includes(searchText) ||
+                                  curso.description.toLowerCase().includes(searchText);
+                const matchCategory = !categoryFilter || curso.category === categoryFilter;
+                const matchStatus = !statusFilter || curso.status === statusFilter;
+
+                return matchSearch && matchCategory && matchStatus;
+            });
+
+            renderCursos(filtered);
+        }
+
+        function mostrarMensaje(texto, tipo) {
+            console.log(`[${tipo.toUpperCase()}] ${texto}`);
+            // Aquí puedes agregar un toast/notificación visual si lo deseas
+        }
+
+        // ==================== INICIALIZAR ====================
+        renderCursos();
+    </script>
+   
+</body>
+</html>
